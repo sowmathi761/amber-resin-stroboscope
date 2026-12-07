@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMBER-RESIN STROBOSCOPE</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Top HUD Bar -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Game HUD">
+      <div class="hud-group hud-left">
+        <div class="hud-card">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value">1 / 4</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">HEALTH</span>
+          <div id="hud-health" class="health-pips" aria-label="Player Health"></div>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value accent-gold">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">TIME</span>
+          <span id="hud-time" class="hud-value">120s</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-card gravity-card">
+          <div class="gravity-dial" title="Gravity Direction (Rotates 90° CW every 5 actions)">
+            <div id="gravity-arrow" class="gravity-arrow">↓</div>
+          </div>
+          <div class="gravity-meta">
+            <span class="hud-label">GRAVITY</span>
+            <span id="hud-gravity-dir" class="hud-value">DOWN</span>
+            <span id="hud-actions" class="hud-sub">Actions: 0 | Shift: OFF</span>
+          </div>
+        </div>
+
+        <div class="hud-card strobe-card">
+          <span class="hud-label">STROBOSCOPE</span>
+          <span id="hud-strobe-status" class="hud-value status-ready">READY</span>
+          <div class="mini-bar"><div id="hud-strobe-bar" class="mini-bar-fill"></div></div>
+        </div>
+
+        <div class="hud-card gears-card">
+          <div class="gears-header">
+            <span class="hud-label">GEARS</span>
+            <span id="hud-progress" class="hud-sub">0 / 2</span>
+          </div>
+          <div id="hud-gear-pills" class="gear-pills"></div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btn-mute" class="hud-btn" title="Toggle Audio (M)">🔊</button>
+        <button id="btn-pause" class="hud-btn" title="Pause Game (P)">⏸ Pause</button>
+        <button id="btn-restart" class="hud-btn" title="Restart Level (R)">↻ Restart</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Stage -->
+    <main id="stage-container">
+      <canvas id="game-canvas" width="1200" height="660"></canvas>
+
+      <!-- Gravity Shift Banner -->
+      <div id="gravity-banner" class="floating-banner hidden">
+        <span class="banner-icon">⟳</span>
+        <span id="gravity-banner-text">GRAVITY SHIFTED 90° CLOCKWISE → LEFT</span>
+      </div>
+
+      <!-- Escape Sequence Banner -->
+      <div id="escape-banner" class="floating-banner escape-banner hidden">
+        <span class="banner-icon">✦</span>
+        <span id="escape-banner-text">AMBER CORE ACTIVATED! REACH THE ESCAPE PORTAL!</span>
+      </div>
+
+      <!-- STATE 1: Main Menu -->
+      <section id="overlay-menu" class="overlay active">
+        <div class="panel menu-panel">
+          <div class="amber-emblem">✦</div>
+          <h1 class="game-title">AMBER-RESIN STROBOSCOPE</h1>
+          <p class="game-tagline">FLASH THE GEARS. DEFY GRAVITY. ESCAPE THE AMBER CAVERN.</p>
+          <p class="menu-desc">
+            Navigate ancient fossilized caverns, fire shutter discs at amber-resin stroboscopes to freeze spinning gears at their safe boarding gaps, dodge hardening resin drips, and master 90° clockwise gravity shifts.
+          </p>
+          <div class="menu-actions">
+            <button id="btn-play-start" class="primary-btn">Enter the Cavern</button>
+            <button id="btn-open-levels" class="secondary-btn">Level Selection</button>
+            <button id="btn-open-controls" class="secondary-btn">Controls &amp; Mechanics</button>
+          </div>
+          <div class="menu-footer">
+            <span>4 Handcrafted Levels</span>
+            <span>•</span>
+            <span>Web Audio Synth</span>
+            <span>•</span>
+            <span>Desktop Keyboard + Mouse</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 2: Level Selection -->
+      <section id="overlay-levels" class="overlay">
+        <div class="panel wide-panel">
+          <h2 class="panel-title">Cavern Chambers — Level Selection</h2>
+          <p class="panel-subtitle">Complete each chamber to unlock the deeper levels of the Amber Cavern.</p>
+          <div id="level-grid" class="level-grid"></div>
+          <div class="panel-actions">
+            <button id="btn-levels-back" class="secondary-btn">Back to Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 3: Level Instructions (also reusable for Controls overview) -->
+      <section id="overlay-instructions" class="overlay">
+        <div class="panel wide-panel">
+          <div class="badge-row">
+            <span id="inst-level-badge" class="level-badge">LEVEL 1</span>
+            <span id="inst-difficulty-badge" class="diff-badge">TUTORIAL</span>
+          </div>
+          <h2 id="inst-title" class="panel-title">Amber Awakening</h2>
+          <p id="inst-objective" class="panel-subtitle"></p>
+          <div id="inst-mechanics" class="inst-grid"></div>
+          <div class="controls-legend">
+            <div class="ctrl-item"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>Move / Jump (Gravity-Aware)</span></div>
+            <div class="ctrl-item"><kbd>SPACE</kbd><span>Flash Shutter Disc</span></div>
+            <div class="ctrl-item"><kbd>CLICK</kbd><span>Aim &amp; Flash Shutter Disc</span></div>
+            <div class="ctrl-item"><kbd>P</kbd><span>Pause</span></div>
+            <div class="ctrl-item"><kbd>R</kbd><span>Restart</span></div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-inst-start" class="primary-btn">Begin Level</button>
+            <button id="btn-inst-back" class="secondary-btn">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 5: Paused -->
+      <section id="overlay-paused" class="overlay">
+        <div class="panel compact-panel">
+          <h2 class="panel-title">Cavern Paused</h2>
+          <p class="panel-subtitle">Time and gears suspended in amber stasis.</p>
+          <div class="menu-actions">
+            <button id="btn-resume" class="primary-btn">Resume (P)</button>
+            <button id="btn-pause-restart" class="secondary-btn">Restart Level (R)</button>
+            <button id="btn-pause-levels" class="secondary-btn">Level Selection</button>
+            <button id="btn-pause-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 6: Level Completed -->
+      <section id="overlay-complete" class="overlay">
+        <div class="panel compact-panel">
+          <div class="amber-emblem">✦</div>
+          <h2 id="complete-title" class="panel-title">Chamber Cleared!</h2>
+          <p id="complete-subtitle" class="panel-subtitle"></p>
+          <div id="complete-stats" class="stats-box"></div>
+          <div class="menu-actions">
+            <button id="btn-next-level" class="primary-btn">Next Level</button>
+            <button id="btn-complete-replay" class="secondary-btn">Replay Level</button>
+            <button id="btn-complete-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 7: Game Over -->
+      <section id="overlay-gameover" class="overlay">
+        <div class="panel compact-panel danger-panel">
+          <h2 class="panel-title danger-text">Fossilized in Amber</h2>
+          <p id="gameover-reason" class="panel-subtitle">Your light faded before escaping the chamber.</p>
+          <div id="gameover-stats" class="stats-box"></div>
+          <div class="menu-actions">
+            <button id="btn-retry" class="primary-btn">Retry Level (R)</button>
+            <button id="btn-gameover-levels" class="secondary-btn">Level Selection</button>
+            <button id="btn-gameover-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE 8: Final Victory -->
+      <section id="overlay-victory" class="overlay">
+        <div class="panel wide-panel victory-panel">
+          <div class="amber-emblem victory-emblem">☀</div>
+          <h2 class="panel-title victory-text">ESCAPED THE AMBER CAVERN!</h2>
+          <p class="panel-subtitle">
+            You aligned all four interconnected gears, awakened the Central Amber Core, defied shifting gravity, and escaped before the cavern collapsed!
+          </p>
+          <div id="victory-stats" class="stats-box"></div>
+          <div class="menu-actions horizontal-actions">
+            <button id="btn-victory-replay" class="primary-btn">Play Again</button>
+            <button id="btn-victory-levels" class="secondary-btn">Level Selection</button>
+            <button id="btn-victory-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom On-Screen Controls Bar -->
+    <footer id="controls-bar" class="controls-bar">
+      <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Move / Jump</span>
+      <span><kbd>SPACE</kbd> Flash Shutter Disc</span>
+      <span><kbd>MOUSE CLICK</kbd> Aim &amp; Flash</span>
+      <span><kbd>P</kbd> Pause</span>
+      <span><kbd>R</kbd> Restart</span>
+      <span><kbd>M</kbd> Mute</span>
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
